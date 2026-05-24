@@ -1,15 +1,14 @@
 using UnityEngine;
-using System;
 
 namespace LightNShadowSurvivor
 {
     public class MonsterBase : MonoBehaviour
     {
         [SerializeField] protected float maxHealth = 100f;
+        [SerializeField] protected float expReward = 20f;
         protected float currentHealth;
-        protected bool isDead = false;
 
-        public event Action OnDeath;
+        public event System.Action OnDeath;
 
         protected virtual void Awake()
         {
@@ -18,8 +17,6 @@ namespace LightNShadowSurvivor
 
         public virtual void ModifyHealth(float amount)
         {
-            if (isDead) return;
-
             currentHealth += amount;
             if (currentHealth <= 0)
             {
@@ -29,9 +26,19 @@ namespace LightNShadowSurvivor
 
         protected virtual void Die()
         {
-            if (isDead) return;
-            isDead = true;
-            OnDeath?.Invoke();
+            if (CharacterStatsManager.Instance != null)
+            {
+                CharacterStatsManager.Instance.AddExp(expReward);
+            }
+
+            if (OnDeath != null)
+            {
+                OnDeath.Invoke();
+            }
+            else
+            {
+                Destroy(gameObject);
+            }
         }
     }
 }

@@ -1,174 +1,90 @@
 using UnityEngine;
-using UnityEngine.AI;
 
 namespace LightNShadowSurvivor
 {
-    [RequireComponent(typeof(NavMeshAgent))]
     public class GhostAI : MonoBehaviour
     {
-        [Header("Settings")]
-        [SerializeField] private float attackRange = 1.5f;
-        [SerializeField] private float attackCooldown = 2.0f;
-        [SerializeField] private float damageAmount = 10f;
-        [SerializeField] private float moveSpeed = 3.5f;
+        [Header("Movement")]
+        public float baseSpeed = 3f;
+        public float currentSpeed;
+        public float stopDistance = 1f;
 
-        [Header("Floating Animation")]
-        [SerializeField] private float floatHeight = 0.5f;
-        [SerializeField] private float floatAmplitude = 0.2f;
-        [SerializeField] private float floatFrequency = 1.5f;
-
-        private NavMeshAgent agent;
-        private Animator animator;
-        private Transform visualRoot;
-        private Transform player;
-        private PlayerHealth playerHealth;
+        [Header("Combat")]
+        public int damagePerHit = 5;
+        public float attackCooldown = 1.5f;
         private float lastAttackTime;
-        private bool isSlowing = false;
-        private float slowTimer = 0f;
-        private float originalSpeed;
-        private float randomOffset;
 
-        private static readonly int MoveState = Animator.StringToHash("move");
-        private static readonly int AttackState = Animator.StringToHash("attack_shift");
-        private static readonly int IdleState = Animator.StringToHash("idle");
-
-        private void Awake()
-        {
-            agent = GetComponent<NavMeshAgent>();
-            animator = GetComponentInChildren<Animator>();
-            
-            // Disable CharacterController if it exists as it conflicts with NavMeshAgent
-            if (TryGetComponent(out CharacterController cc))
-            {
-                cc.enabled = false;
-            }
-
-            // Usually the animator is on the visual object
-            if (animator != null) visualRoot = animator.transform;
-            
-            originalSpeed = moveSpeed;
-            agent.speed = moveSpeed;
-            randomOffset = Random.value * Mathf.PI * 2f;
-        }
+        private Transform player;
+        private bool isSlowed;
+        private float slowTimer;
 
         private void Start()
         {
-            GameObject playerObj = GameObject.Find("Player_Main");
-            if (playerObj != null)
-            {
-                player = playerObj.transform;
-                playerHealth = playerObj.GetComponent<PlayerHealth>();
-            }
-
-            // Ensure agent is on NavMesh
-            if (agent != null && !agent.isOnNavMesh)
-            {
-                if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 5f, NavMesh.AllAreas))
-                {
-                    agent.Warp(hit.position);
-                }
-            }
+            currentSpeed = baseSpeed;
+            var playerGo = GameObject.Find("Player_Main");
+            if (playerGo != null) player = playerGo.transform;
         }
 
         private void Update()
         {
             if (player == null) return;
 
-            float distanceToPlayer = Vector3.Distance(transform.position, player.position);
+            float distance = Vector3.Distance(transform.position, player.position);
 
-            if (distanceToPlayer <= attackRange)
+            if (distance > stopDistance)
             {
-                AttackPlayer();
+                MoveTowardsPlayer();
             }
             else
             {
-                MoveToPlayer();
+                TryAttack();
             }
 
             HandleSlowEffect();
-            HandleFloatingMotion();
-            UpdateAnimation();
         }
 
-        private void HandleFloatingMotion()
+        private void MoveTowardsPlayer()
         {
-            if (visualRoot != null)
-            {
-                float yOffset = floatHeight + Mathf.Sin(Time.time * floatFrequency + randomOffset) * floatAmplitude;
-                Vector3 targetLocalPos = visualRoot.localPosition;
-                targetLocalPos.y = yOffset;
-                visualRoot.localPosition = targetLocalPos;
-            }
-        }
-
-        private void MoveToPlayer()
-        {
-            if (agent.isOnNavMesh)
-            {
-                agent.isStopped = false;
-                agent.SetDestination(player.position);
-            }
-        }
-
-        private void AttackPlayer()
-        {
-            if (agent.isOnNavMesh)
-            {
-                agent.isStopped = true;
-            }
+            Vector3 direction = (player.position - transform.position).normalized;
+            direction.y = 0; // Keep on ground
+            transform.position += direction * currentSpeed * Time.deltaTime;
             
+            if (direction != Vector3.zero)
+            {
+                transform.forward = direction;
+            }
+        }
+
+        private void TryAttack()
+        {
             if (Time.time >= lastAttackTime + attackCooldown)
             {
-                lastAttackTime = Time.time;
-                if (animator != null)
+                if (CharacterStatsManager.Instance != null)
                 {
-                    animator.CrossFade(AttackState, 0.1f);
-                }
-                
-                if (playerHealth != null)
-                {
-                    playerHealth.TakeDamage(damageAmount);
+                    CharacterStatsManager.Instance.TakeDamage(damagePerHit);
+                    lastAttackTime = Time.time;
+                    Debug.Log("Ghost attacked player!");
                 }
             }
         }
 
         public void ApplySlow()
         {
-            isSlowing = true;
-            slowTimer = 1.0f; // 1 second slow
-            agent.speed = originalSpeed * 0.5f;
+            isSlowed = true;
+            slowTimer = 0.5f;
+            currentSpeed = baseSpeed * 0.4f;
         }
 
         private void HandleSlowEffect()
         {
-            if (isSlowing)
+            if (isSlowed)
             {
                 slowTimer -= Time.deltaTime;
                 if (slowTimer <= 0)
                 {
-                    isSlowing = false;
-                    agent.speed = originalSpeed;
+                    isSlowed = false;
+                    currentSpeed = baseSpeed;
                 }
-            }
-        }
-
-        private void UpdateAnimation()
-        {
-            if (animator == null) return;
-
-            bool isMoving = agent.velocity.magnitude > 0.1f && !agent.isStopped;
-            
-            if (isMoving)
-            {
-                var state = animator.GetCurrentAnimatorStateInfo(0);
-                if (!state.IsName("attack_shift") && !state.IsName("move"))
-                {
-                    animator.CrossFade(MoveState, 0.1f);
-                }
-            }
-            else if (agent.isStopped && !animator.GetCurrentAnimatorStateInfo(0).IsName("attack_shift"))
-            {
-                animator.CrossFade(IdleState, 0.1f);
             }
         }
     }

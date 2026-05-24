@@ -1,34 +1,47 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
+using System;
 
-public class StageManager : MonoBehaviour
+namespace LightNShadowSurvivor
 {
-    public int totalStages = 3;
-    private int currentStage = 0;
-
-    public TimeOfDayManager timeOfDayManager;
-
-    public void CompleteStage()
+    public class StageManager : MonoBehaviour
     {
-        currentStage++;
-        Debug.Log($"Stage {currentStage} cleared!");
+        public static event Action<int> OnStageChanged;
+        
+        private float gameTimer = 0;
+        private int currentStage = 1;
+        private UIManager uiManager;
 
-        if (currentStage >= totalStages)
+        private void Start()
         {
-            if (timeOfDayManager != null)
-            {
-                timeOfDayManager.ClearAllStages();
-            }
-            Debug.Log("All stages cleared! Transitioning to morning...");
+            uiManager = FindAnyObjectByType<UIManager>();
+            OnStageChanged?.Invoke(1);
         }
-    }
 
-    // For testing
-    private void Update()
-    {
-        if (Keyboard.current != null && Keyboard.current.lKey.wasPressedThisFrame)
+        private void Update()
         {
-            CompleteStage();
+            gameTimer += Time.deltaTime;
+            
+            if (uiManager == null)
+            {
+                uiManager = FindAnyObjectByType<UIManager>();
+            }
+
+            if (uiManager != null) uiManager.UpdateTimer(gameTimer);
+
+            CheckStageTransition();
+        }
+
+        private void CheckStageTransition()
+        {
+            if (currentStage == 1 && gameTimer >= 120f) TransitionToStage(2);
+            else if (currentStage == 2 && gameTimer >= 240f) TransitionToStage(3);
+        }
+
+        private void TransitionToStage(int stage)
+        {
+            currentStage = stage;
+            OnStageChanged?.Invoke(currentStage);
+            Debug.Log($"Stage {stage} Started at {gameTimer}s");
         }
     }
 }
