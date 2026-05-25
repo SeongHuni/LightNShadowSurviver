@@ -44,6 +44,8 @@ namespace LightNShadowSurvivor
             StartCoroutine(InitializePlayerRefs());
         }
 
+        private PlayerHealth cachedPlayerHealth;
+
         private IEnumerator InitializePlayerRefs()
         {
             GameObject player = null;
@@ -53,11 +55,11 @@ namespace LightNShadowSurvivor
                 yield return null;
             }
 
-            var health = player.GetComponent<PlayerHealth>();
-            if (health != null)
+            cachedPlayerHealth = player.GetComponent<PlayerHealth>();
+            if (cachedPlayerHealth != null)
             {
-                health.OnHealthChanged += UpdateHP;
-                UpdateHP(health.CurrentHealth);
+                cachedPlayerHealth.OnHealthChanged += UpdateHP;
+                UpdateHP(cachedPlayerHealth.CurrentHealth);
             }
         }
 
@@ -78,7 +80,6 @@ namespace LightNShadowSurvivor
             
             if (gameUIPanel != null)
             {
-                // Keep HUD visible during Round and Upgrade
                 gameUIPanel.SetActive(state == GameState.Round || state == GameState.Upgrade || state == GameState.Intro);
             }
         }
@@ -95,14 +96,10 @@ namespace LightNShadowSurvivor
 
         public void UpdateHP(float currentHealth)
         {
-            if (hpBar != null)
+            if (hpBar != null && cachedPlayerHealth != null)
             {
-                var healthComp = FindFirstObjectByType<PlayerHealth>();
-                if (healthComp != null)
-                {
-                    hpBar.maxValue = healthComp.MaxHealth;
-                    hpBar.value = currentHealth;
-                }
+                hpBar.maxValue = cachedPlayerHealth.MaxHealth;
+                hpBar.value = currentHealth;
             }
         }
 

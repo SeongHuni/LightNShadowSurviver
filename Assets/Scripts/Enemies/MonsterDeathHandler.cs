@@ -64,25 +64,28 @@ namespace LightNShadowSurvivor
                 }
             }
 
-            // 3. Setup Dissolve Materials
+            // 3. Setup Dissolve Materials (Optimized to reduce garbage)
             var dissolveMaterials = new System.Collections.Generic.List<Material>();
             foreach (var r in renderers)
             {
-                Material[] currentMats = r.materials;
+                // Accessing .materials creates instances. We should only do this once.
+                Material[] currentMats = r.materials; 
                 for (int i = 0; i < currentMats.Length; i++)
                 {
-                    if (!currentMats[i].HasProperty(dissolveParameter) && dissolveMaterialBase != null)
+                    if (currentMats[i].HasProperty(dissolveParameter))
                     {
+                        dissolveMaterials.Add(currentMats[i]);
+                    }
+                    else if (dissolveMaterialBase != null)
+                    {
+                        // Fallback if material doesn't support dissolve
                         Material newMat = new Material(dissolveMaterialBase);
                         if (currentMats[i].HasProperty("_MainTex")) newMat.SetTexture("_BaseMap", currentMats[i].GetTexture("_MainTex"));
                         else if (currentMats[i].HasProperty("_BaseMap")) newMat.SetTexture("_BaseMap", currentMats[i].GetTexture("_BaseMap"));
                         
-                        if (currentMats[i].HasProperty("_Color")) newMat.SetColor("_Color", currentMats[i].GetColor("_Color"));
-                        else if (currentMats[i].HasProperty("_BaseColor")) newMat.SetColor("_Color", currentMats[i].GetColor("_BaseColor"));
-                        
                         currentMats[i] = newMat;
+                        dissolveMaterials.Add(newMat);
                     }
-                    dissolveMaterials.Add(currentMats[i]);
                 }
                 r.materials = currentMats;
             }
@@ -97,15 +100,12 @@ namespace LightNShadowSurvivor
                 float progress = elapsed / fadeDuration;
                 float dissolveVal = 1f - progress;
 
-                // Scale down slightly as well
+                // Scale down slightly
                 transform.localScale = Vector3.Lerp(startScale, startScale * 0.5f, progress);
 
                 foreach (var mat in dissolveMaterials)
                 {
-                    if (mat.HasProperty(dissolveParameter))
-                    {
-                        mat.SetFloat(dissolveParameter, dissolveVal);
-                    }
+                    mat.SetFloat(dissolveParameter, dissolveVal);
                 }
                 yield return null;
             }

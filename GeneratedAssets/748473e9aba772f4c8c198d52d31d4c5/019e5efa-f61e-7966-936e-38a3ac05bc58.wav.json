@@ -1,0 +1,15 @@
+{
+    "asset": "748473e9aba772f4c8c198d52d31d4c5",
+    "fileName": "019e5efa-f61e-7966-936e-38a3ac05bc58.wav",
+    "prompt": "Dark, intense, spooky ambient horror music titled 'Alone at Twilight 2', suspenseful, looping, survival horror atmosphere",
+    "negativePrompt": "",
+    "model": "elevenlabs-sound-effects-v2",
+    "modelName": "ElevenLabs Sound Effects V2",
+    "customSeed": -1,
+    "w3CTraceId": "",
+    "feedback": 0,
+    "duration": 10.0,
+    "autoTrim": false,
+    "hasReference": false,
+    "voice": ""
+}

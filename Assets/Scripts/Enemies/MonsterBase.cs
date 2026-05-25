@@ -40,11 +40,9 @@ namespace LightNShadowSurvivor
         {
             if (isDead) return;
 
-            Debug.Log($"[MonsterBase] {gameObject.name} modified by {amount}. Current HP: {currentHealth}");
-
             // Damage is negative amount
             if (amount < 0)
-            {
+{
                 float damage = -amount;
                 if (currentShield > 0)
                 {
@@ -74,11 +72,10 @@ namespace LightNShadowSurvivor
         {
             if (isDead) return;
             isDead = true;
-            Debug.Log($"[MonsterBase] {gameObject.name} logic marked as DEAD. Invoking OnDeath.");
             OnDeath?.Invoke();
             
             // Fallback destroy if no handler takes over
             Destroy(gameObject, 5f);
         }
-    }
+}
 }

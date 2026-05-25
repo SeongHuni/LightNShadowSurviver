@@ -26,30 +26,58 @@ namespace LightNShadowSurvivor
             targetLayer = 1 << LayerMask.NameToLayer("Enemy");
         }
 
+        private Collider[] results = new Collider[50];
+        private bool isPaused = false;
+
+        void Start()
+        {
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.OnStateChanged += HandleStateChanged;
+                HandleStateChanged(GameManager.Instance.CurrentState);
+            }
+        }
+
+        void OnDestroy()
+        {
+            if (GameManager.Instance != null)
+                GameManager.Instance.OnStateChanged -= HandleStateChanged;
+        }
+
+        private void HandleStateChanged(GameState state)
+        {
+            isPaused = (state != GameState.Round);
+        }
+
         void Update()
         {
+            if (isPaused) return;
+
             Vector3 attackDir = lightComponent != null ? lightComponent.transform.forward : transform.forward;
             Vector3 attackPos = lightComponent != null ? lightComponent.transform.position : transform.position;
 
-            Collider[] targets = Physics.OverlapSphere(attackPos, range, targetLayer);
+            int count = Physics.OverlapSphereNonAlloc(attackPos, range, results, targetLayer);
 
-            foreach (var col in targets)
+            for (int i = 0; i < count; i++)
             {
+                Collider col = results[i];
                 Vector3 targetPoint = col.bounds.center;
                 Vector3 dirToTarget = (targetPoint - attackPos).normalized;
                 
                 if (Vector3.Angle(attackDir, dirToTarget) < angle * 0.5f)
                 {
-                    var receiver = col.GetComponent<LightDamageReceiver>();
-                    if (receiver == null) receiver = col.GetComponentInParent<LightDamageReceiver>();
-                    
-                    if (receiver != null)
+                    // Use a faster way to get the receiver
+                    if (col.TryGetComponent(out LightDamageReceiver receiver))
+                    {
+                        receiver.TakeLightDamage(damagePerSecond * Time.deltaTime);
+                    }
+                    else if (col.transform.parent != null && col.transform.parent.TryGetComponent(out receiver))
                     {
                         receiver.TakeLightDamage(damagePerSecond * Time.deltaTime);
                     }
                 }
             }
         }
-    }
+}
 }
 

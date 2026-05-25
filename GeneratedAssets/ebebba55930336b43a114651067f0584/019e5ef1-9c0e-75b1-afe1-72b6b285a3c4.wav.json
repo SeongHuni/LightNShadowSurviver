@@ -1,0 +1,15 @@
+{
+    "asset": "ebebba55930336b43a114651067f0584",
+    "fileName": "019e5ef1-9c0e-75b1-afe1-72b6b285a3c4.wav",
+    "prompt": "Spooky horror ambient background music for a survival game, atmospheric, dark, tense, looping",
+    "negativePrompt": "",
+    "model": "elevenlabs-sound-effects-v2",
+    "modelName": "ElevenLabs Sound Effects V2",
+    "customSeed": -1,
+    "w3CTraceId": "",
+    "feedback": 0,
+    "duration": 10.0,
+    "autoTrim": false,
+    "hasReference": false,
+    "voice": ""
+}

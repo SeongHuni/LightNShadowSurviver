@@ -9,13 +9,8 @@ namespace LightNShadowSurvivor
     {
         public static GameCycleManager Instance { get; private set; }
 
-        [Header("Timer Settings")]
-        public float stageTime = 60f;
-        private float currentTimer;
-        private bool isTimerRunning = true;
-
         [Header("UI References")]
-        public GameObject upgradePanel;
+public GameObject upgradePanel;
         public Transform cardContainer;
         public GameObject upgradeCardPrefab;
 
@@ -32,12 +27,15 @@ namespace LightNShadowSurvivor
             else if (Instance != this) Destroy(gameObject);
         }
 
+        private GameObject cachedPlayer;
+
         private void Start()
         {
-            currentTimer = stageTime;
             if (upgradePanel != null) upgradePanel.SetActive(false);
             
             foreach (var asset in stageAssets) if(asset != null) asset.SetActive(false);
+
+            cachedPlayer = GameObject.Find("Player_Main");
 
             if (GameManager.Instance != null)
             {
@@ -53,39 +51,13 @@ namespace LightNShadowSurvivor
 
         private void HandleStateChanged(GameState state)
         {
-            if (state == GameState.Round)
+            if (state == GameState.Upgrade)
             {
-                isTimerRunning = true;
-            }
-            else
-            {
-                isTimerRunning = false;
+                OpenUpgradeUI();
             }
         }
 
-        private void Update()
-        {
-            if (!isTimerRunning) return;
-
-            currentTimer -= Time.deltaTime;
-            
-            if (UIManager.Instance != null)
-            {
-                UIManager.Instance.UpdateTimer(currentTimer);
-            }
-
-            if (currentTimer <= 0)
-            {
-                EndStage();
-            }
-        }
-
-        private void EndStage()
-        {
-            isTimerRunning = false;
-            Time.timeScale = 0f;
-            OpenUpgradeUI();
-        }
+        // Removed Update() method with redundant timer logic
 
         private void OpenUpgradeUI()
         {
@@ -128,39 +100,47 @@ namespace LightNShadowSurvivor
         }
 
         private void OnUpgradeSelected(UpgradeData data)
-        {
+{
             ApplyUpgrade(data);
             AdvanceStage();
-            ResumeGame();
+            
+            if (RoundManager.Instance != null)
+            {
+                RoundManager.Instance.ProceedToNextRound();
+            }
+
+            if (upgradePanel != null) upgradePanel.SetActive(false);
+            Cursor.visible = false;
+            Cursor.lockState = CursorLockMode.Locked;
         }
 
         private void ApplyUpgrade(UpgradeData data)
-        {
-            GameObject player = GameObject.Find("Player_Main");
-            if (player == null) return;
+{
+            if (cachedPlayer == null) cachedPlayer = GameObject.Find("Player_Main");
+            if (cachedPlayer == null) return;
 
             switch (data.upgradeType)
             {
                 case UpgradeType.MoveSpeed:
-                    var controller = player.GetComponent<PlayerController>();
+                    var controller = cachedPlayer.GetComponent<PlayerController>();
                     if (controller != null) controller.MoveSpeed += data.increaseValue;
                     break;
 
                 case UpgradeType.Durability:
-                    var health = player.GetComponent<PlayerHealth>();
+                    var health = cachedPlayer.GetComponent<PlayerHealth>();
                     if (health != null) health.IncreaseMaxHealth(data.increaseValue);
                     break;
 
                 case UpgradeType.LightIntensity:
-                    Light light = player.GetComponentInChildren<Light>();
+                    Light light = cachedPlayer.GetComponentInChildren<Light>();
                     if (light != null) light.intensity += data.increaseValue;
                     break;
 
                 case UpgradeType.LightRadius:
-                    Light spotLight = player.GetComponentInChildren<Light>();
+                    Light spotLight = cachedPlayer.GetComponentInChildren<Light>();
                     if (spotLight != null) spotLight.range += data.increaseValue;
 
-                    var attack = player.GetComponentInChildren<FlashLightAttack>();
+                    var attack = cachedPlayer.GetComponentInChildren<FlashLightAttack>();
                     if (attack != null)
                     {
                         attack.range += data.increaseValue;
@@ -179,22 +159,6 @@ namespace LightNShadowSurvivor
                     stageAssets[currentStageIndex].SetActive(true);
                 }
                 currentStageIndex++;
-            }
-        }
-
-        private void ResumeGame()
-        {
-            upgradePanel.SetActive(false);
-            currentTimer = stageTime;
-            isTimerRunning = true;
-            Time.timeScale = 1f;
-            
-            Cursor.visible = false;
-            Cursor.lockState = CursorLockMode.Locked;
-
-            if (GameManager.Instance != null)
-            {
-                GameManager.Instance.ChangeState(GameState.Round);
             }
         }
     }

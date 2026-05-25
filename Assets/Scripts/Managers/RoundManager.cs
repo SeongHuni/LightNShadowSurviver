@@ -25,8 +25,13 @@ namespace LightNShadowSurvivor
             else Destroy(gameObject);
         }
 
+        private AudioSource bgmSource;
+
         private void Start()
         {
+            GameObject bgmObj = GameObject.Find("BGMManager");
+            if (bgmObj != null) bgmSource = bgmObj.GetComponent<AudioSource>();
+
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.OnStateChanged += HandleStateChanged;
@@ -36,7 +41,7 @@ namespace LightNShadowSurvivor
         }
 
         private void OnDestroy()
-        {
+{
             if (GameManager.Instance != null)
                 GameManager.Instance.OnStateChanged -= HandleStateChanged;
         }
@@ -45,8 +50,8 @@ namespace LightNShadowSurvivor
         {
             if (state == GameState.Intro)
             {
-                // Auto start round 1 for now
-                StartCoroutine(DelayedStart());
+                // Start round 1 immediately or after 1 frame to ensure other systems are ready
+                StartCoroutine(ImmediateStart());
             }
             else if (state == GameState.Round)
             {
@@ -54,25 +59,63 @@ namespace LightNShadowSurvivor
             }
         }
 
-        private IEnumerator DelayedStart()
+        private IEnumerator ImmediateStart()
         {
-            yield return new WaitForSeconds(2f);
+            yield return null;
             GameManager.Instance.StartRound();
         }
+
+        [Header("BGM Settings")]
+        [SerializeField] private AudioClip round1BGM;
+        [SerializeField] private AudioClip round2BGM;
+        [SerializeField] private AudioClip round3BGM;
+
+        private MonsterSpawner cachedSpawner;
 
         private void StartRoundTimer()
         {
             switch (currentRound)
             {
-                case 1: timer = round1Duration; break;
-                case 2: timer = round2Duration; break;
-                case 3: timer = round3Duration; break;
+                case 1: 
+                    timer = round1Duration; 
+                    PlayRoundBGM(round1BGM);
+                    break;
+                case 2: 
+                    timer = round2Duration; 
+                    PlayRoundBGM(round2BGM);
+                    break;
+                case 3: 
+                    timer = round3Duration; 
+                    PlayRoundBGM(round3BGM);
+                    break;
             }
             isTimerRunning = true;
             
-            // Update Spawner
-            var spawner = FindFirstObjectByType<MonsterSpawner>();
-            if (spawner != null) spawner.SetRound(currentRound);
+            // Cache and Update Spawner
+            if (cachedSpawner == null)
+            {
+                cachedSpawner = FindAnyObjectByType<MonsterSpawner>();
+            }
+            
+            if (cachedSpawner != null)
+            {
+                cachedSpawner.SetRound(currentRound);
+            }
+        }
+
+        private void PlayRoundBGM(AudioClip clip)
+        {
+            if (clip == null || bgmSource == null) return;
+
+            if (bgmSource.clip != clip)
+            {
+                bgmSource.clip = clip;
+                bgmSource.Play();
+            }
+            else if (!bgmSource.isPlaying)
+            {
+                bgmSource.Play();
+            }
         }
 
         private void Update()

@@ -31,21 +31,13 @@ namespace LightNShadowSurvivor
 
         private void FindPlayer()
         {
+            if (player != null) return;
+            
             GameObject playerObj = GameObject.Find("Player_Main");
             if (playerObj != null)
             {
                 player = playerObj.transform;
-                Debug.Log("[MonsterSpawner] Player found and assigned.");
             }
-            else
-            {
-                Debug.LogWarning("[MonsterSpawner] Player_Main NOT found!");
-            }
-        }
-
-        private void Update()
-        {
-            if (player == null) FindPlayer();
         }
 
         private void OnDestroy()
@@ -58,6 +50,7 @@ namespace LightNShadowSurvivor
         {
             if (state == GameState.Round)
             {
+                FindPlayer(); // Ensure player is found when round starts
                 StartSpawning();
             }
             else
@@ -69,7 +62,6 @@ namespace LightNShadowSurvivor
         public void SetRound(int round)
         {
             currentRound = round;
-            // Faster spawn rate: round 1 starts at 3s, decreases significantly
             spawnInterval = Mathf.Max(0.5f, 3f - (round - 1) * 1.0f);
         }
 
@@ -100,7 +92,6 @@ namespace LightNShadowSurvivor
 
         private void SpawnMonster()
         {
-            Debug.Log("[MonsterSpawner] Attempting to spawn a monster...");
             List<GameObject> monsterPool;
             switch (currentRound)
             {
@@ -109,29 +100,12 @@ namespace LightNShadowSurvivor
                 default: monsterPool = round3Monsters; break;
             }
 
-            if (monsterPool == null || monsterPool.Count == 0)
-            {
-                Debug.LogWarning("[MonsterSpawner] Monster pool is empty!");
-                return;
-            }
+            if (monsterPool == null || monsterPool.Count == 0) return;
 
             GameObject prefab = monsterPool[Random.Range(0, monsterPool.Count)];
             Vector3 spawnPos = GetRandomPositionAroundPlayer();
-            Debug.Log($"[MonsterSpawner] Calculated spawn position: {spawnPos}");
             
-            GameObject spawned = Instantiate(prefab, spawnPos, Quaternion.identity);
-            Debug.Log($"[MonsterSpawner] Successfully instantiated {spawned.name}");
-            
-            // Force layer to Enemy
-            int enemyLayer = LayerMask.NameToLayer("Enemy");
-            if (enemyLayer != -1)
-            {
-                spawned.layer = enemyLayer;
-                foreach (Transform t in spawned.GetComponentsInChildren<Transform>(true))
-                {
-                    t.gameObject.layer = enemyLayer;
-                }
-            }
+            Instantiate(prefab, spawnPos, Quaternion.identity);
         }
 
         private Vector3 GetRandomPositionAroundPlayer()

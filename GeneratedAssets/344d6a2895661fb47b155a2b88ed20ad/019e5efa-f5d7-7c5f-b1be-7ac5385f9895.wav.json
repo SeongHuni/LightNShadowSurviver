@@ -1,0 +1,15 @@
+{
+    "asset": "344d6a2895661fb47b155a2b88ed20ad",
+    "fileName": "019e5efa-f5d7-7c5f-b1be-7ac5385f9895.wav",
+    "prompt": "Melancholic, atmospheric, lonely ambient horror music titled 'Alone at Twilight 1', dark mood, looping, survival horror atmosphere",
+    "negativePrompt": "",
+    "model": "elevenlabs-sound-effects-v2",
+    "modelName": "ElevenLabs Sound Effects V2",
+    "customSeed": -1,
+    "w3CTraceId": "",
+    "feedback": 0,
+    "duration": 10.0,
+    "autoTrim": false,
+    "hasReference": false,
+    "voice": ""
+}
